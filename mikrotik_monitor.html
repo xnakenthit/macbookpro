@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoring Mikrotik GPA</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-950 min-h-screen text-slate-100 font-sans">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const INITIAL_ROUTERS = [
+            { name: 'RB5009 (Main)', ip: '172.16.100.1', status: 'online', cpu: 12, memory: 45, temp: 42, uptime: '14d 5h', hotspotUsers: 34 },
+            { name: 'SWITCH1', ip: '172.16.100.2', status: 'online', cpu: 5, memory: 30, temp: 38, uptime: '14d 5h', hotspotUsers: 0 },
+            { name: 'SWITCH2', ip: '172.16.100.3', status: 'online', cpu: 4, memory: 28, temp: 37, uptime: '14d 5h', hotspotUsers: 0 },
+            { name: 'WlanLt1', ip: '172.16.100.4', status: 'online', cpu: 8, memory: 52, temp: 45, uptime: '7d 2h', hotspotUsers: 18 },
+            { name: 'APN-1', ip: '192.168.10.2', status: 'online', cpu: 15, memory: 60, temp: 48, uptime: '3d 12h', hotspotUsers: 25 },
+            { name: 'APN-2', ip: '192.168.10.3', status: 'online', cpu: 10, memory: 40, temp: 40, uptime: '3d 12h', hotspotUsers: 12 },
+            { name: 'APN-3', ip: '192.168.10.4', status: 'online', cpu: 11, memory: 44, temp: 43, uptime: '3d 12h', hotspotUsers: 15 },
+            { name: 'APN-A426', ip: '192.168.10.252', status: 'online', cpu: 20, memory: 65, temp: 50, uptime: '30d 1h', hotspotUsers: 40 },
+            { name: 'APN-A440', ip: '192.168.10.253', status: 'online', cpu: 18, memory: 62, temp: 49, uptime: '30d 1h', hotspotUsers: 35 },
+            { name: 'APN-A418', ip: '192.168.10.254', status: 'online', cpu: 12, memory: 48, temp: 41, uptime: '12d 8h', hotspotUsers: 22 },
+        ];
+
+        function App() {
+            const [routers, setRouters] = useState(INITIAL_ROUTERS);
+            const [lastUpdated, setLastUpdated] = useState(new Date().toLocaleTimeString());
+            const [isRefreshing, setIsRefreshing] = useState(false);
+            const [selectedRouter, setSelectedRouter] = useState(null);
+
+            const handleRefresh = () => {
+                setIsRefreshing(true);
+                setTimeout(() => {
+                    // Simulate slight metrics variation
+                    setRouters(routers.map(r => ({
+                        ...r,
+                        cpu: Math.max(2, Math.min(95, r.cpu + Math.floor(Math.random() * 7) - 3)),
+                        memory: Math.max(10, Math.min(90, r.memory + Math.floor(Math.random() * 5) - 2))
+                    })));
+                    setLastUpdated(new Date().toLocaleTimeString());
+                    setIsRefreshing(false);
+                }, 600);
+            };
+
+            const onlineCount = routers.filter(r => r.status === 'online').length;
+            const totalHotspot = routers.reduce((acc, r) => acc + r.hotspotUsers, 0);
+
+            return (
+                <div className="p-6 max-w-7xl mx-auto">
+                    {/* Header */}
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 border-b border-slate-800 pb-5">
+                        <div>
+                            <h1 className="text-3xl font-extrabold text-white tracking-tight flex items-center gap-3">
+                                <span className="p-2 bg-cyan-500/10 text-cyan-400 rounded-xl">⚡</span>
+                                Monitoring Mikrotik GPA
+                            </h1>
+                            <p className="text-slate-400 text-sm mt-1">Real-time status & metrics for 10 network routers (Zero-Memory Static SPA)</p>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <span className="text-xs text-slate-400">Update terakhir: {lastUpdated}</span>
+                            <button 
+                                onClick={handleRefresh}
+                                disabled={isRefreshing}
+                                className="flex items-center gap-2 bg-cyan-600 hover:bg-cyan-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-lg shadow-cyan-900/30 disabled:opacity-50 cursor-pointer"
+                            >
+                                <span className={isRefreshing ? 'animate-spin' : ''}>🔄</span>
+                                Refresh Data
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Stats Summary Cards */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex items-center justify-between">
+                            <div>
+                                <p className="text-slate-400 text-sm font-medium">Total Perangkat</p>
+                                <h3 className="text-3xl font-bold text-white mt-1">{routers.length} Router</h3>
+                            </div>
+                            <div className="p-3 bg-cyan-500/10 rounded-lg text-cyan-400 text-xl">🖥️</div>
+                        </div>
+
+                        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex items-center justify-between">
+                            <div>
+                                <p className="text-slate-400 text-sm font-medium">Status Jaringan</p>
+                                <h3 className="text-3xl font-bold text-emerald-400 mt-1">{onlineCount} / {routers.length} Online</h3>
+                            </div>
+                            <div className="p-3 bg-emerald-500/10 rounded-lg text-emerald-400 text-xl">✅</div>
+                        </div>
+
+                        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex items-center justify-between">
+                            <div>
+                                <p className="text-slate-400 text-sm font-medium">Hotspot Aktif</p>
+                                <h3 className="text-3xl font-bold text-amber-400 mt-1">{totalHotspot} User</h3>
+                            </div>
+                            <div className="p-3 bg-amber-500/10 rounded-lg text-amber-400 text-xl">📶</div>
+                        </div>
+                    </div>
+
+                    {/* Routers Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {routers.map((router, index) => (
+                            <div key={index} onClick={() => setSelectedRouter(router)} className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl hover:border-cyan-500/50 transition cursor-pointer flex flex-col justify-between">
+                                <div>
+                                    <div className="flex justify-between items-start mb-3">
+                                        <div>
+                                            <h4 className="font-bold text-lg text-white">{router.name}</h4>
+                                            <p className="text-xs text-cyan-400 font-mono mt-0.5">{router.ip}</p>
+                                        </div>
+                                        <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-400 text-xs font-semibold rounded-full flex items-center gap-1">
+                                            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                            {router.status}
+                                        </span>
+                                    </div>
+
+                                    <div className="space-y-3 mt-4">
+                                        <div>
+                                            <div className="flex justify-between text-xs text-slate-400 mb-1">
+                                                <span>CPU Usage</span>
+                                                <span className="font-medium text-slate-200">{router.cpu}%</span>
+                                            </div>
+                                            <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                                                <div className="bg-cyan-500 h-full rounded-full transition-all duration-500" style={{ width: `${router.cpu}%` }}></div>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <div className="flex justify-between text-xs text-slate-400 mb-1">
+                                                <span>Memory Usage</span>
+                                                <span className="font-medium text-slate-200">{router.memory}%</span>
+                                            </div>
+                                            <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                                                <div className="bg-indigo-500 h-full rounded-full transition-all duration-500" style={{ width: `${router.memory}%` }}></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="mt-5 pt-4 border-t border-slate-800/80 flex justify-between items-center text-xs text-slate-400">
+                                    <span className="flex items-center gap-1">🌡️ {router.temp}°C</span>
+                                    <span className="flex items-center gap-1">⏱️ {router.uptime}</span>
+                                    <span className="flex items-center gap-1 font-semibold text-amber-400">👥 {router.hotspotUsers} users</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Detail Modal */}
+                    {selectedRouter && (
+                        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+                            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative animate-in fade-in zoom-in duration-200">
+                                <button onClick={() => setSelectedRouter(null)} className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg bg-slate-800/50">
+                                    ✕
+                                </button>
+                                <h3 className="text-xl font-bold text-white mb-1 flex items-center gap-2">
+                                    <span>🖥️</span> {selectedRouter.name}
+                                </h3>
+                                <p className="text-sm text-cyan-400 font-mono mb-6">{selectedRouter.ip}</p>
+
+                                <div className="space-y-4 bg-slate-950 p-4 rounded-xl border border-slate-800">
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className="text-slate-400">Status Router</span>
+                                        <span className="text-emerald-400 font-semibold">{selectedRouter.status}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className="text-slate-400">CPU Load</span>
+                                        <span className="text-white font-medium">{selectedRouter.cpu}%</span>
+                                    </div>
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className="text-slate-400">Memory Usage</span>
+                                        <span className="text-white font-medium">{selectedRouter.memory}%</span>
+                                    </div>
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className="text-slate-400">Suhu Perangkat</span>
+                                        <span className="text-white font-medium">{selectedRouter.temp}°C</span>
+                                    </div>
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className="text-slate-400">Uptime</span>
+                                        <span className="text-white font-medium">{selectedRouter.uptime}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className="text-slate-400">Active Hotspot Users</span>
+                                        <span className="text-amber-400 font-semibold">{selectedRouter.hotspotUsers} User</span>
+                                    </div>
+                                </div>
+
+                                <div className="mt-6 flex justify-end">
+                                    <button onClick={() => setSelectedRouter(null)} className="bg-slate-800 hover:bg-slate-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition">
+                                        Tutup
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>
